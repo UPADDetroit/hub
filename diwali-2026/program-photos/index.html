@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diwali Photos | UPAD</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f6f9; color: #16324a; font: 1rem/1.55 system-ui, sans-serif; }
+    main { max-width: 60rem; margin: auto; padding: clamp(1rem, 4vw, 2.5rem); }
+    header { padding: clamp(1.25rem, 4vw, 2rem); margin: 1rem 0; background: #102e49; color: white; border-radius: .9rem; border-bottom: 4px solid #c69b49; }
+    h1 { font: 700 clamp(2rem, 5vw, 3rem)/1.15 Georgia, serif; margin: 0; }
+    header p { margin: .65rem 0 0; }
+    a { color: #102e49; text-underline-offset: .2em; }
+    input { display: block; width: 100%; margin: .35rem 0 1rem; padding: .7rem; font: inherit; border: 1px solid #5e7081; border-radius: .4rem; }
+    ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: .65rem; margin: 0; padding: 0; list-style: none; }
+    li { padding: 1rem; background: #fff; border: 1px solid #dfc083; border-radius: .55rem; scroll-margin-top: 1rem; }
+    li:target { outline: 3px solid #ad761e; }
+    h2 { margin: 0 0 .5rem; }
+    h3 { font-size: 1rem; margin: 0; }
+    .album { padding: 1rem; margin: 0 0 1rem; border-radius: .55rem; border: 1px solid #dfc083; background: white; }
+    .album p { margin: .35rem 0 0; }
+    .album a { font-weight: 650; }
+    .programs { margin: 1.5rem 0; }
+    details { padding: 1rem; margin-bottom: .75rem; border: 1px solid #dfc083; border-radius: .55rem; background: white; scroll-margin-top: 1rem; }
+    summary { cursor: pointer; font-weight: 700; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: .65rem; margin-top: 1rem; }
+    .photo-grid img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; display: block; background: #f3f6f9; }
+    dialog {
+      position: fixed; inset: 0; margin: auto; width: 99vw; height: 98dvh;
+      max-width: none; max-height: none; padding: 0; border: 0;
+      background: #101010; color: white; overflow: hidden;
+    }
+    dialog::backdrop { background: #101010; }
+    #viewer-image-link { display: block; width: 100%; height: 100%; color: white; }
+    #viewer-photo { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .viewer-button {
+      position: absolute; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+      padding: 0; border: 1px solid #fff5; border-radius: 50%; background: #171717df;
+      color: white; font: 1.5rem/1 system-ui, sans-serif; cursor: pointer;
+    }
+    .viewer-button:focus-visible, #viewer-image-link:focus-visible { outline: 3px solid #ffdb88; outline-offset: -3px; }
+    .viewer-button:disabled { opacity: .35; cursor: default; }
+    #previous-photo, #next-photo { top: 50%; transform: translateY(-50%); }
+    #previous-photo { left: .5rem; }
+    #next-photo { right: .5rem; }
+    #close-photo { top: .5rem; right: .5rem; }
+    #viewer-caption {
+      position: absolute; bottom: .5rem; left: 50%; transform: translateX(-50%);
+      margin: 0; padding: .2rem .65rem; border-radius: 1rem; background: #171717df;
+      font-size: .875rem; white-space: nowrap; pointer-events: none;
+    }
+    .album-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+    .album-download { display: inline-block; padding: .45rem .8rem; border-radius: .4rem; background: #102e49; color: white; font-weight: 650; }
+    .copy-album { font: inherit; cursor: pointer; }
+    .album-back { position: sticky; top: 0; z-index: 2; display: block; width: fit-content;
+      padding: .65rem 1rem; margin-bottom: .5rem; background: #102d46; color: white;
+      border-radius: .4rem; }
+    .album-back[hidden] { display: none; }
+    .programs details { scroll-margin-top: 4rem; }
+    .viewing-album { max-width: 84rem; padding-block-start: .75rem; }
+    .viewing-album > :first-child,
+    .viewing-album > header,
+    .viewing-album .programs > h2,
+    .viewing-album .programs > details:not([open]),
+    .viewing-album #other-photo-albums { display: none; }
+    .viewing-album .programs { margin-top: .75rem; }
+    .viewing-album details[open] { padding: clamp(.8rem, 2vw, 1.5rem); }
+    details[open] > summary { font-size: clamp(1.05rem, 2.5vw, 1.5rem); }
+    .photo-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr)); }
+    .photo-grid a { border-radius: .4rem; overflow: hidden; }
+    .copy-album { padding: .45rem .8rem; border: 1px solid #102e49; border-radius: .4rem; background: white; color: #102e49; font-weight: 650; }
+    .album-actions .print-note { flex-basis: 100%; font-size: .9rem; }
+    main :focus-visible { outline: 3px solid #ad761e; outline-offset: 3px; }
+    .album-nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap;
+      gap: .5rem; padding: .5rem 0; background: #f3f6f9; }
+    .album-nav [hidden], .album-nav[hidden] { display: none; }
+    .album-nav a, .album-nav .album-back, .album-actions .hd-link, .gallery-link {
+      position: static; margin: 0; min-height: 44px; display: inline-flex; align-items: center;
+      padding: .45rem .8rem; border: 1px solid #102e49; border-radius: .4rem;
+      background: white; color: #102e49; font-weight: 650; text-decoration: none;
+    }
+    .album-nav a[hidden] { display: none; }
+    .album-actions .hd-link:hover, .album-nav a:hover, .gallery-link:hover { background: #e7eef5; }
+    .programs details { scroll-margin-top: 8rem; }
+    .hd-help { display: none; flex-basis: 100%; font-size: .9rem; }
+    .hd-link:focus-visible + .hd-help { display: block; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="gallery-link" href="/">← UPAD Community Hub</a>
+    <nav class="album-nav" id="album-nav" aria-label="Album navigation" hidden>
+      <a id="previous-album" hidden>← Previous album</a>
+    <a class="album-back" id="album-back" href="/diwali-2026/program-photos/">← All albums</a>
+      <a id="next-album" hidden>Next album →</a>
+    </nav>
+    <header id="gallery-top" tabindex="-1">
+      <h1>Diwali 2026 Photos</h1>
+    </header>
+    <section class="programs" aria-labelledby="program-albums">
+      <h2 id="program-albums">Program Albums</h2>
+      <details id="album-01" data-folder="01-avadh-mein-laute-hain-shree-ram">
+        <summary>01 – Avadh Mein Laute Hain Shree Ram</summary>
+        <p class="album-actions">
+          <button type="button" class="copy-album">Copy link</button>
+          <span class="copy-status" role="status"></span>
+          <a class="album-download" href="https://photos.upad.us/2026/diwali/01-avadh-mein-laute-hain-shree-ram/01-avadh-mein-laute-hain-shree-ram.zip">Download all 104 web photos (ZIP)</a>
+        </p>
+        <div class="photo-grid"></div>
+      </details>
+      <details id="album-02" data-folder="02-garba">
+        <summary>02 – Garba</summary>
+        <p class="album-actions">
+          <button type="button" class="copy-album">Copy link</button>
+          <span class="copy-status" role="status"></span>
+          <a class="album-download" href="https://photos.upad.us/2026/diwali/02-garba/02-garba.zip">Download all 148 web photos (ZIP)</a>
+        </p>
+        <div class="photo-grid"></div>
+      </details>
+      <details id="album-03" data-folder="03 - Kehna Hi Kya Gehra Hua Shararat">
+        <summary>03 – Kehna Hi Kya | Gehra Hua | Shararat</summary>
+        <p class="album-actions">
+          <button type="button" class="copy-album">Copy link</button>
+          <span class="copy-status" role="status"></span>
+        </p>
+        <div class="photo-grid"></div>
+      </details>
+    </section>
+    <div id="other-photo-albums"></div>
+  </main>
+  
+  <dialog id="photo-viewer" aria-label="Album photo viewer">
+    <a id="viewer-image-link" target="_blank" rel="noopener" title="Open image in a new tab">
+      <img id="viewer-photo" alt="">
+    </a>
+    <button type="button" class="viewer-button" id="previous-photo" aria-label="Previous photo">‹</button>
+    <button type="button" class="viewer-button" id="next-photo" aria-label="Next photo">›</button>
+    <form method="dialog">
+      <button class="viewer-button" id="close-photo" aria-label="Close photo viewer" autofocus>×</button>
+    </form>
+    <p id="viewer-caption" role="status"></p>
+  </dialog>
+  <script>
+    const albums = document.querySelectorAll('.programs details');
+    const photoBase = 'https://photos.upad.us/2026/diwali/';
+
+    const viewer = document.getElementById('photo-viewer');
+    const viewerPhoto = document.getElementById('viewer-photo');
+    const viewerLink = document.getElementById('viewer-image-link');
+    const caption = document.getElementById('viewer-caption');
+    const previous = document.getElementById('previous-photo');
+    const next = document.getElementById('next-photo');
+    let activeAlbum;
+    let currentPhoto;
+
+    const albumPhotos = new WeakMap();
+    const loadingAlbums = new WeakSet();
+    const filenameSort = new Intl.Collator('en', { numeric: true });
+
+    function showPhoto(index) {
+      const photos = albumPhotos.get(activeAlbum);
+      const photo = photos?.[index];
+      if (!photo) return;
+      currentPhoto = index;
+      viewerPhoto.alt = photo.label;
+      viewerPhoto.src = photo.url;
+      viewerLink.href = photo.url;
+      caption.textContent = (index + 1) + ' of ' + photos.length + ' · ' + photo.label;
+      previous.disabled = index === 0;
+      next.disabled = index === photos.length - 1;
+    }
+
+    previous.addEventListener('click', () => showPhoto(currentPhoto - 1));
+    next.addEventListener('click', () => showPhoto(currentPhoto + 1));
+    viewer.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        showPhoto(currentPhoto + (event.key === 'ArrowRight' ? 1 : -1));
+      }
+    });
+
+    async function loadAlbum(album) {
+      if (!album.open || albumPhotos.has(album) || loadingAlbums.has(album)) return;
+      loadingAlbums.add(album);
+      const grid = album.querySelector('.photo-grid');
+      const status = document.createElement('p');
+      status.setAttribute('role', 'status');
+      status.textContent = 'Loading photos…';
+      grid.replaceChildren(status);
+
+      try {
+        const directory = new URL(encodeURIComponent(album.dataset.folder) + '/', photoBase);
+        const response = await fetch(new URL('photos.json', directory));
+        if (!response.ok) throw new Error('Photo list unavailable');
+        const { photos } = await response.json();
+        const files = photos.map(path => {
+          const url = new URL(path, directory);
+          const filename = decodeURIComponent(url.pathname.slice(directory.pathname.length));
+          if (url.origin !== directory.origin || !url.pathname.startsWith(directory.pathname) ||
+              !filename || filename.includes('/')) throw new Error('Invalid photo path');
+          const number = filename.match(/(\d+)\.[^.]+$/)?.[1];
+          return { url: url.href, filename, label: number ? 'Photo ' + number : filename };
+        });
+        files.sort((a, b) => filenameSort.compare(a.filename, b.filename));
+        albumPhotos.set(album, files);
+        if (!files.length) {
+          status.textContent = 'No photos have been uploaded for this album yet.';
+          return;
+        }
+        const fragment = document.createDocumentFragment();
+        files.forEach(({ url, label }, index) => {
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.addEventListener('click', event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            activeAlbum = album;
+            showPhoto(index);
+            viewer.showModal();
+          });
+          const photo = document.createElement('img');
+          photo.src = url;
+          photo.alt = label;
+          photo.loading = 'lazy';
+          photo.decoding = 'async';
+          link.append(photo);
+          fragment.append(link);
+        });
+        grid.replaceChildren(fragment);
+      } catch {
+        status.textContent = 'Photos could not be loaded. Use All albums and reopen this album to try again.';
+      } finally {
+        loadingAlbums.delete(album);
+      }
+    }
+
+    const albumBack = document.getElementById('album-back');
+    const albumNav = document.getElementById('album-nav');
+    const previousAlbum = document.getElementById('previous-album');
+    const nextAlbum = document.getElementById('next-album');
+    const galleryTop = document.getElementById('gallery-top');
+
+    function openLinkedAlbum() {
+      const album = document.getElementById(location.hash.slice(1));
+      document.querySelectorAll('.programs details[open]').forEach(openAlbum => {
+        if (openAlbum !== album) openAlbum.open = false;
+      });
+      albumNav.hidden = !album?.matches('.programs details');
+      galleryTop.parentElement.classList.toggle('viewing-album', !albumNav.hidden);
+      if (albumNav.hidden) return;
+      const ordered = [...document.querySelectorAll('.programs details')];
+      const index = ordered.indexOf(album);
+      for (const [link, neighbor] of [[previousAlbum, ordered[index - 1]], [nextAlbum, ordered[index + 1]]]) {
+        link.hidden = !neighbor;
+        if (neighbor) link.href = '#' + neighbor.id;
+        else link.removeAttribute('href');
+      }
+      album.open = true;
+      loadAlbum(album);
+      album.scrollIntoView({ block: 'start' });
+    }
+
+    albumBack.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(null, '', location.pathname + location.search);
+      openLinkedAlbum();
+      galleryTop.focus({ preventScroll: true });
+      galleryTop.scrollIntoView({ block: 'start' });
+    });
+
+    function bindAlbum(album) {
+      const status = album.querySelector('.copy-status');
+      album.querySelector('.copy-album').addEventListener('click', async () => {
+        const url = new URL('#' + album.id, location.href).href;
+        try {
+          await navigator.clipboard.writeText(url);
+          status.textContent = 'Album link copied.';
+        } catch {
+          window.prompt('Copy this album link:', url);
+        }
+      });
+      album.querySelector('summary').addEventListener('click', event => {
+        event.preventDefault();
+        const hash = album.open ? '' : '#' + album.id;
+        history.pushState(null, '', location.pathname + location.search + hash);
+        openLinkedAlbum();
+        if (!hash) {
+          galleryTop.focus({ preventScroll: true });
+          galleryTop.scrollIntoView({ block: 'start' });
+        }
+      });
+    }
+    albums.forEach(bindAlbum);
+    window.addEventListener('hashchange', openLinkedAlbum);
+    openLinkedAlbum();
+  const sheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTFvfTgj2b5BYhq9lQVdZrzMDYzEnRWfOLCMmlZ_eVL01q9mPEdTe74H1WQ6TYcybJzbDvqMLvos3a7/pub?gid=1889005054&single=true&output=csv';
+  function parseCsv(csv) {
+    const rows = [];
+    let row = [];
+    let cell = '';
+    let quoted = false;
+    csv = csv.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n') + '\n';
+    for (let i = 0; i < csv.length; i++) {
+      const char = csv[i];
+      if (char === '"' && quoted && csv[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (char === '"') {
+        quoted = !quoted;
+      } else if (!quoted && (char === ',' || char === '\n')) {
+        row.push(cell.trim());
+        cell = '';
+        if (char === '\n') {
+          if (row.some(Boolean)) rows.push(row);
+          row = [];
+        }
+      } else {
+        cell += char;
+      }
+    }
+    if (quoted || rows[0]?.slice(0, 4).join(',') !== 'Type,Number,Title,URL') {
+      throw new Error('Invalid photo sheet');
+    }
+    return rows;
+  }
+
+
+    const template = albums[0].cloneNode(true);
+    async function refreshPrograms() {
+      const response = await fetch(sheetUrl, {cache: 'no-store'});
+      if (!response.ok) throw new Error('Sheet unavailable');
+      const [headers, ...rows] = parseCsv(await response.text());
+      const field = (row, name) => row[headers.indexOf(name)] || '';
+      const otherAlbums = document.getElementById('other-photo-albums');
+      for (const [type, , title, url] of rows) {
+        if (!['google', 'guest'].includes(type) || !title || !url?.startsWith('https://')) continue;
+        const item = document.createElement('p');
+        const link = document.createElement('a');
+        link.href = url;
+        link.className = 'gallery-link';
+        link.textContent = title;
+        item.append(link);
+        otherAlbums.append(item);
+      }
+      for (const row of rows) {
+        if (row[0] !== 'program' || !/^\d+$/.test(row[1])) continue;
+        const id = 'album-' + String(Number(row[1])).padStart(2, '0');
+        const folder = field(row, 'Cloudflare Folder').replace(/\/+$/, '');
+        if (!folder || folder.includes('/')) continue;
+        const album = template.cloneNode(true);
+        album.id = id;
+        album.open = false;
+        album.dataset.folder = folder;
+        album.querySelector('summary').textContent = id.slice(6) + ' – ' + row[2];
+        album.querySelector('.photo-grid').replaceChildren();
+        const googlePhotos = field(row, 'Google Photo URL');
+        if (/^https:\/\/(?:photos\.app\.goo\.gl|photos\.google\.com)\//i.test(googlePhotos)) {
+          const link = document.createElement('a');
+          link.className = 'album-download';
+          link.href = googlePhotos;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.classList.add('hd-link');
+          link.textContent = 'HD photos on Google Photos';
+          const help = 'Opens Google Photos for full-resolution downloads and printing.';
+          link.title = help;
+          link.setAttribute('aria-description', help);
+          const helpText = document.createElement('span');
+          helpText.className = 'hd-help';
+          helpText.setAttribute('aria-hidden', 'true');
+          helpText.textContent = help;
+          album.querySelector('.album-actions').append(link, helpText);
+        }
+        const download = album.querySelector('.album-download:not([target])');
+        const zip = field(row, 'ZIP URL');
+        if (zip.startsWith('https://')) {
+          download.href = zip;
+          download.textContent = 'Download album (ZIP)';
+        } else {
+          download.remove();
+        }
+        bindAlbum(album);
+        const old = document.getElementById(id);
+        if (old) {
+          album.open = old.open;
+          old.replaceWith(album);
+        } else {
+          document.querySelector('.programs').append(album);
+        }
+      }
+      openLinkedAlbum();
+    }
+    refreshPrograms().catch(() => {
+      const message = document.createElement('p');
+      message.textContent = 'The latest album list could not be loaded. Refresh to try again.';
+      document.querySelector('.programs').append(message);
+    });
+  </script>
+</body>
+</html>
